@@ -1,35 +1,35 @@
 # Railway Station API
 
-API service for managing a railway station and booking train tickets, written with Django REST Framework.
+REST API на Django REST Framework для керування залізничною станцією, маршрутами, рейсами та бронюванням квитків.
 
-## Features
+## Можливості
 
-- JWT authentication with email login
-- Admin manages stations, routes, train types, trains, crews and journeys
-- Authenticated users browse data and book tickets
-- Journey filtering by source, destination and date
-- Available seats shown for each journey
-- Custom logic: a train cannot be assigned to overlapping journeys
+- JWT-автентифікація за email (`/api/user/token/`, `/api/user/token/refresh/`)
+- Керування станціями, маршрутами, типами поїздів, поїздами, бригадами та рейсами
+- Перегляд довідників, створення замовлень і бронювання місць для автентифікованих користувачів
+- Фільтрація рейсів за станцією відправлення, призначення та датою
+- Перегляд зайнятих місць на рейсі (`GET /api/journeys/<id>/taken-seats/`)
+- Перевірка унікальності квитка (захист від дублювання `journey`, `cargo`, `seat` з `400 Bad Request`)
+- Валідація перетину розкладів (поїзд не може бути призначений на рейси, що накладаються)
+- Панель адміністратора Django
 
-## Installing using GitHub (Windows PowerShell)
+## Технологічний стек
+
+- Python 3.13+
+- Django 6.1
+- Django REST Framework 3.18
+- SimpleJWT (JWT-автентифікація)
+- SQLite
+- flake8 для перевірки стилю коду
+
+## Початок роботи
+
+### Передумови
+
+Python 3.13 або новіша версія та Git.
+
+### Крок 1. Клонування репозиторію
 
 ```powershell
-git clone https://github.com/yurii-popach/railway-station-api.git
+git clone [https://github.com/yurii-popach/railway-station-api.git](https://github.com/yurii-popach/railway-station-api.git)
 cd railway-station-api
-python -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py runserver
-```
-
-On Linux or macOS activate with `source venv/bin/activate`.
-
-## Getting access
-
-- Register a user: `/api/user/register/`
-- Get an access token: `/api/user/token/`
-- Send it in the header: `Authorization: Bearer <access token>`
-- To use the Browsable API, log in at `/api-auth/login/`
-- API root: `/api/station/`
