@@ -1,0 +1,9 @@
+[flake8]
+exclude = venv,.venv,migrations,__pycache__
+inline-quotes = double
+extend-ignore = ANN002,ANN003,ANN101,ANN102,ANN401
+per-file-ignores =
+    manage.py:Q000,E501
+    train_station_service/settings.py:E501
+    train_station_service/asgi.py:Q000,E501
+    train_station_service/wsgi.py:Q000,E501
