@@ -1,4 +1,4 @@
-# Railway Station API
+﻿# Railway Station API
 
 REST API на Django REST Framework для керування залізничною станцією, маршрутами, рейсами та бронюванням квитків.
 
@@ -31,5 +31,5 @@ Python 3.13 або новіша версія та Git.
 ### Крок 1. Клонування репозиторію
 
 ```powershell
-git clone [https://github.com/yurii-popach/railway-station-api.git](https://github.com/yurii-popach/railway-station-api.git)
+git clone https://github.com/yurii-popach/railway-station-api.git
 cd railway-station-api
