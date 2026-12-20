@@ -4,7 +4,9 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-local-dev-key")
+SECRET_KEY = os.getenv(
+    "SECRET_KEY", "django-insecure-local-development-only-key"
+)
 
 DEBUG = os.getenv("DEBUG", "True") == "True"
 
