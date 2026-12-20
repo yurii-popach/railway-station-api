@@ -1,0 +1,130 @@
+[
+{
+  "model": "station.station",
+  "pk": 1,
+  "fields": {
+    "name": "Kyiv-Pasazhyrskyi",
+    "latitude": 50.4403,
+    "longitude": 30.4897
+  }
+},
+{
+  "model": "station.station",
+  "pk": 2,
+  "fields": {
+    "name": "Lviv-Holovnyi",
+    "latitude": 49.8397,
+    "longitude": 24.0145
+  }
+},
+{
+  "model": "station.station",
+  "pk": 3,
+  "fields": {
+    "name": "Kharkiv-Pasazhyrskyi",
+    "latitude": 49.9978,
+    "longitude": 36.2036
+  }
+},
+{
+  "model": "station.route",
+  "pk": 1,
+  "fields": {
+    "source": 1,
+    "destination": 2,
+    "distance": 540
+  }
+},
+{
+  "model": "station.route",
+  "pk": 2,
+  "fields": {
+    "source": 1,
+    "destination": 3,
+    "distance": 480
+  }
+},
+{
+  "model": "station.traintype",
+  "pk": 1,
+  "fields": {
+    "name": "Intercity"
+  }
+},
+{
+  "model": "station.traintype",
+  "pk": 2,
+  "fields": {
+    "name": "Intercity 705K"
+  }
+},
+{
+  "model": "station.train",
+  "pk": 1,
+  "fields": {
+    "name": "Night Express",
+    "cargo_num": 9,
+    "places_in_cargo": 56,
+    "train_type": 1
+  }
+},
+{
+  "model": "station.train",
+  "pk": 2,
+  "fields": {
+    "name": "Intercity",
+    "cargo_num": 8,
+    "places_in_cargo": 60,
+    "train_type": 1
+  }
+},
+{
+  "model": "station.crew",
+  "pk": 1,
+  "fields": {
+    "first_name": "Itachi",
+    "last_name": "Uchiha"
+  }
+},
+{
+  "model": "station.crew",
+  "pk": 2,
+  "fields": {
+    "first_name": "Madara",
+    "last_name": "Uchiha"
+  }
+},
+{
+  "model": "station.journey",
+  "pk": 1,
+  "fields": {
+    "route": 2,
+    "train": 1,
+    "departure_time": "2026-12-12T04:00:00Z",
+    "arrival_time": "2026-12-12T16:00:00Z",
+    "crew": []
+  }
+},
+{
+  "model": "station.journey",
+  "pk": 2,
+  "fields": {
+    "route": 1,
+    "train": 2,
+    "departure_time": "2026-12-22T04:00:00Z",
+    "arrival_time": "2026-12-22T10:00:00Z",
+    "crew": []
+  }
+},
+{
+  "model": "station.journey",
+  "pk": 3,
+  "fields": {
+    "route": 2,
+    "train": 1,
+    "departure_time": "2026-12-19T04:00:00Z",
+    "arrival_time": "2026-12-19T10:00:00Z",
+    "crew": []
+  }
+}
+]
