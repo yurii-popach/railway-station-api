@@ -1,35 +1,30 @@
-﻿# Railway Station API
+﻿## Run with Docker
 
-REST API на Django REST Framework для керування залізничною станцією, маршрутами, рейсами та бронюванням квитків.
-
-## Можливості
-
-- JWT-автентифікація за email (`/api/user/token/`, `/api/user/token/refresh/`)
-- Керування станціями, маршрутами, типами поїздів, поїздами, бригадами та рейсами
-- Перегляд довідників, створення замовлень і бронювання місць для автентифікованих користувачів
-- Фільтрація рейсів за станцією відправлення, призначення та датою
-- Перегляд зайнятих місць на рейсі (`GET /api/journeys/<id>/taken-seats/`)
-- Перевірка унікальності квитка (захист від дублювання `journey`, `cargo`, `seat` з `400 Bad Request`)
-- Валідація перетину розкладів (поїзд не може бути призначений на рейси, що накладаються)
-- Панель адміністратора Django
-
-## Технологічний стек
-
-- Python 3.13+
-- Django 6.1
-- Django REST Framework 3.18
-- SimpleJWT (JWT-автентифікація)
-- SQLite
-- flake8 для перевірки стилю коду
-
-## Початок роботи
-
-### Передумови
-
-Python 3.13 або новіша версія та Git.
-
-### Крок 1. Клонування репозиторію
+Docker Desktop must be installed.
 
 ```powershell
-git clone https://github.com/yurii-popach/railway-station-api.git
-cd railway-station-api
+Copy-Item .env.sample .env
+docker compose up --build
+```
+
+Open a second terminal and run:
+
+```powershell
+docker compose exec web python manage.py loaddata data.json
+docker compose exec web python manage.py createsuperuser
+```
+
+- API root: http://127.0.0.1:8000/api/
+- Swagger documentation: http://127.0.0.1:8000/api/doc/swagger/
+- Admin panel: http://127.0.0.1:8000/admin/
+
+Stop the containers with `docker compose down`
+(add `-v` to also remove the database volume).
+
+## Getting access
+
+- Create a user: `POST /api/user/register/`
+- Get a JWT token: `POST /api/user/token/`
+- Send the token in the header `Authorization: Bearer <access token>`
+- Demo data (stations, routes, trains, journeys) is loaded with `loaddata data.json`.
+  Users are not included, so register your own user or run `createsuperuser`.
