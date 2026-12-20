@@ -41,8 +41,14 @@ class Route(models.Model):
         ]
 
     def clean(self) -> None:
-        if self.source_id and self.destination_id and self.source_id == self.destination_id:
-            raise ValidationError("Source and destination stations must be different.")
+        if (
+            self.source_id
+            and self.destination_id
+            and self.source_id == self.destination_id
+        ):
+            raise ValidationError(
+                "Source and destination stations must be different."
+            )
         if self.distance is not None and self.distance <= 0:
             raise ValidationError("Distance must be greater than 0.")
 
@@ -78,9 +84,15 @@ class Crew(models.Model):
 
 
 class Journey(models.Model):
-    route = models.ForeignKey(Route, on_delete=models.CASCADE, related_name="journeys")
-    train = models.ForeignKey(Train, on_delete=models.PROTECT, related_name="journeys")
-    crew = models.ManyToManyField(Crew, related_name="journeys", blank=True)
+    route = models.ForeignKey(
+        Route, on_delete=models.CASCADE, related_name="journeys"
+    )
+    train = models.ForeignKey(
+        Train, on_delete=models.PROTECT, related_name="journeys"
+    )
+    crew = models.ManyToManyField(
+        Crew, related_name="journeys", blank=True
+    )
     departure_time = models.DateTimeField()
     arrival_time = models.DateTimeField()
 
@@ -90,7 +102,9 @@ class Journey(models.Model):
     def clean(self) -> None:
         if self.departure_time and self.arrival_time:
             if self.arrival_time <= self.departure_time:
-                raise ValidationError("Arrival time must be later than departure time.")
+                raise ValidationError(
+                    "Arrival time must be later than departure time."
+                )
         if self.train_id and self.departure_time and self.arrival_time:
             overlapping = Journey.objects.filter(
                 train_id=self.train_id,
@@ -98,7 +112,9 @@ class Journey(models.Model):
                 arrival_time__gt=self.departure_time,
             ).exclude(pk=self.pk)
             if overlapping.exists():
-                raise ValidationError("This train already has an overlapping journey.")
+                raise ValidationError(
+                    "This train already has an overlapping journey."
+                )
 
     def __str__(self) -> str:
         return f"{self.route} ({self.departure_time:%Y-%m-%d %H:%M})"
@@ -107,7 +123,9 @@ class Journey(models.Model):
 class Order(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="orders"
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="orders",
     )
 
     class Meta:
@@ -123,7 +141,9 @@ class Ticket(models.Model):
     journey = models.ForeignKey(
         Journey, on_delete=models.CASCADE, related_name="tickets"
     )
-    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="tickets")
+    order = models.ForeignKey(
+        Order, on_delete=models.CASCADE, related_name="tickets"
+    )
 
     class Meta:
         ordering = ["cargo", "seat"]

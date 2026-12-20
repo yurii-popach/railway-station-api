@@ -1,8 +1,19 @@
+from typing import Any
+
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
-from .models import Crew, Journey, Order, Route, Station, Ticket, Train, TrainType
+from .models import (
+    Crew,
+    Journey,
+    Order,
+    Route,
+    Station,
+    Ticket,
+    Train,
+    TrainType,
+)
 
 User = get_user_model()
 
@@ -14,7 +25,7 @@ class UserRegisterSerializer(serializers.ModelSerializer):
         model = User
         fields = ("id", "email", "password")
 
-    def create(self, validated_data):
+    def create(self, validated_data: dict[str, Any]) -> Any:
         return User.objects.create_user(**validated_data)
 
 
@@ -38,7 +49,9 @@ class CrewSerializer(serializers.ModelSerializer):
 
 class RouteSerializer(serializers.ModelSerializer):
     source_name = serializers.CharField(source="source.name", read_only=True)
-    destination_name = serializers.CharField(source="destination.name", read_only=True)
+    destination_name = serializers.CharField(
+        source="destination.name", read_only=True
+    )
 
     class Meta:
         model = Route
@@ -51,19 +64,27 @@ class RouteSerializer(serializers.ModelSerializer):
             "distance",
         )
 
-    def validate(self, attrs):
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         source = attrs.get("source", getattr(self.instance, "source", None))
-        destination = attrs.get("destination", getattr(self.instance, "destination", None))
-        distance = attrs.get("distance", getattr(self.instance, "distance", None))
+        destination = attrs.get(
+            "destination", getattr(self.instance, "destination", None)
+        )
+        distance = attrs.get(
+            "distance", getattr(self.instance, "distance", None)
+        )
         if source and destination and source == destination:
-            raise ValidationError("Source and destination stations must be different.")
+            raise ValidationError(
+                "Source and destination stations must be different."
+            )
         if distance is not None and distance <= 0:
             raise ValidationError("Distance must be greater than 0.")
         return attrs
 
 
 class TrainSerializer(serializers.ModelSerializer):
-    train_type_name = serializers.CharField(source="train_type.name", read_only=True)
+    train_type_name = serializers.CharField(
+        source="train_type.name", read_only=True
+    )
 
     class Meta:
         model = Train
@@ -78,7 +99,9 @@ class TrainSerializer(serializers.ModelSerializer):
 
 
 class JourneySerializer(serializers.ModelSerializer):
-    route_title = serializers.CharField(source="route.__str__", read_only=True)
+    route_title = serializers.CharField(
+        source="route.__str__", read_only=True
+    )
     train_name = serializers.CharField(source="train.name", read_only=True)
 
     class Meta:
@@ -94,13 +117,19 @@ class JourneySerializer(serializers.ModelSerializer):
             "arrival_time",
         )
 
-    def validate(self, attrs):
-        departure = attrs.get("departure_time", getattr(self.instance, "departure_time", None))
-        arrival = attrs.get("arrival_time", getattr(self.instance, "arrival_time", None))
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        departure = attrs.get(
+            "departure_time", getattr(self.instance, "departure_time", None)
+        )
+        arrival = attrs.get(
+            "arrival_time", getattr(self.instance, "arrival_time", None)
+        )
         train = attrs.get("train", getattr(self.instance, "train", None))
 
         if departure and arrival and arrival <= departure:
-            raise ValidationError("Arrival time must be later than departure time.")
+            raise ValidationError(
+                "Arrival time must be later than departure time."
+            )
 
         if train and departure and arrival:
             qs = Journey.objects.filter(
@@ -111,7 +140,9 @@ class JourneySerializer(serializers.ModelSerializer):
             if self.instance:
                 qs = qs.exclude(pk=self.instance.pk)
             if qs.exists():
-                raise ValidationError("Train already has an overlapping journey.")
+                raise ValidationError(
+                    "Train already has an overlapping journey."
+                )
         return attrs
 
 
@@ -129,7 +160,9 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = ("id", "created_at", "tickets")
         read_only_fields = ("id", "created_at")
 
-    def validate_tickets(self, tickets):
+    def validate_tickets(
+        self, tickets: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
         if not tickets:
             raise ValidationError("Order must contain at least one ticket.")
 
@@ -142,7 +175,9 @@ class OrderSerializer(serializers.ModelSerializer):
 
             train = ticket["journey"].train
             if not (1 <= ticket["cargo"] <= train.cargo_num):
-                raise ValidationError(f"Cargo must be between 1 and {train.cargo_num}.")
+                raise ValidationError(
+                    f"Cargo must be between 1 and {train.cargo_num}."
+                )
             if not (1 <= ticket["seat"] <= train.places_in_cargo):
                 raise ValidationError(
                     f"Seat must be between 1 and {train.places_in_cargo}."
@@ -153,13 +188,16 @@ class OrderSerializer(serializers.ModelSerializer):
                 seat=ticket["seat"],
             ).exists():
                 raise ValidationError(
-                    f"Seat {ticket['seat']} in cargo {ticket['cargo']} is already taken."
+                    f"Seat {ticket['seat']} in cargo {ticket['cargo']} "
+                    "is already taken."
                 )
         return tickets
 
-    def create(self, validated_data):
+    def create(self, validated_data: dict[str, Any]) -> Order:
         tickets_data = validated_data.pop("tickets")
-        order = Order.objects.create(user=self.context["request"].user, **validated_data)
+        order = Order.objects.create(
+            user=self.context["request"].user, **validated_data
+        )
         for ticket_data in tickets_data:
             Ticket.objects.create(order=order, **ticket_data)
         return order
