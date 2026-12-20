@@ -1,30 +1,34 @@
-﻿## Run with Docker
+﻿# Railway Station API
 
-Docker Desktop must be installed.
+RESTful API service for managing railway stations, routes, trains, crews, journeys, orders, and tickets, built with Django and Django REST Framework.
 
-```powershell
-Copy-Item .env.sample .env
-docker compose up --build
-```
+## Features
 
-Open a second terminal and run:
+- **JWT Authentication & User Management**: User registration, profile management, and JWT token authentication (`SimpleJWT`).
+- **Role-Based Permissions**:
+  - **Admin users**: Full CRUD access to stations, routes, train types, trains, crews, and journeys.
+  - **Authenticated users**: Can view stations, routes, trains, and journeys, check available/taken seats, and create/view their own orders and tickets.
+  - **Unauthenticated users**: Read-only access to public schedule endpoints (or token/registration endpoints).
+- **Filtering & Search**:
+  - Filter journeys by departure date, source station, and destination station.
+  - Filter routes by source and destination.
+- **Custom Seat Tracking**: Dedicated endpoint/logic to inspect taken and available seats per carriage for a specific journey.
+- **API Documentation**: Interactive OpenAPI / Swagger UI and ReDoc documentation (`drf-spectacular`).
+- **Dockerized Setup**: Ready-to-run configuration with PostgreSQL and Django via Docker Compose.
 
-```powershell
-docker compose exec web python manage.py loaddata data.json
-docker compose exec web python manage.py createsuperuser
-```
+## Tech Stack
 
-- API root: http://127.0.0.1:8000/api/
-- Swagger documentation: http://127.0.0.1:8000/api/doc/swagger/
-- Admin panel: http://127.0.0.1:8000/admin/
+- Python 3.13
+- Django & Django REST Framework
+- PostgreSQL 17 / SQLite
+- SimpleJWT (`djangorestframework-simplejwt`)
+- `drf-spectacular` (Swagger / OpenAPI)
+- Docker & Docker Compose
 
-Stop the containers with `docker compose down`
-(add `-v` to also remove the database volume).
+## Local Setup (without Docker)
 
-## Getting access
-
-- Create a user: `POST /api/user/register/`
-- Get a JWT token: `POST /api/user/token/`
-- Send the token in the header `Authorization: Bearer <access token>`
-- Demo data (stations, routes, trains, journeys) is loaded with `loaddata data.json`.
-  Users are not included, so register your own user or run `createsuperuser`.
+1. Clone the repository and switch to `develop`:
+   ```bash
+   git clone [https://github.com/yurii-popach/railway-station-api.git](https://github.com/yurii-popach/railway-station-api.git)
+   cd railway-station-api
+   git checkout develop
