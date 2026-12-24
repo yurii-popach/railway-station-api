@@ -115,8 +115,10 @@ class JourneyTests(StationApiTestCase):
         )
         response = self.client.get(JOURNEYS_URL, {"source": self.kyiv.id})
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]["id"], self.journey.id)
+        self.assertEqual(len(response.data["results"]), 1)
+        self.assertEqual(
+            response.data["results"][0]["id"], self.journey.id
+        )
 
     def test_arrival_must_be_after_departure(self) -> None:
         self.client.force_authenticate(self.admin)
@@ -199,8 +201,8 @@ class OrderTests(StationApiTestCase):
 
         self.client.force_authenticate(self.other_user)
         response = self.client.get(ORDERS_URL)
-        self.assertEqual(len(response.data), 0)
+        self.assertEqual(len(response.data["results"]), 0)
 
         self.client.force_authenticate(self.admin)
         response = self.client.get(ORDERS_URL)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data["results"]), 1)
