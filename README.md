@@ -1,4 +1,5 @@
-﻿# Railway Station API
+﻿
+# Railway Station API
 
 REST API for a railway station built with Django and Django REST Framework.
 Users browse routes and journeys and book tickets; admins manage the data.
