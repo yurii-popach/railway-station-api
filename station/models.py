@@ -17,10 +17,10 @@ class Station(models.Model):
 
 class Route(models.Model):
     source = models.ForeignKey(
-        Station, on_delete=models.CASCADE, related_name="routes_from"
+        Station, on_delete=models.PROTECT, related_name="routes_from"
     )
     destination = models.ForeignKey(
-        Station, on_delete=models.CASCADE, related_name="routes_to"
+        Station, on_delete=models.PROTECT, related_name="routes_to"
     )
     distance = models.PositiveIntegerField()
 
@@ -85,7 +85,7 @@ class Crew(models.Model):
 
 class Journey(models.Model):
     route = models.ForeignKey(
-        Route, on_delete=models.CASCADE, related_name="journeys"
+        Route, on_delete=models.PROTECT, related_name="journeys"
     )
     train = models.ForeignKey(
         Train, on_delete=models.PROTECT, related_name="journeys"
