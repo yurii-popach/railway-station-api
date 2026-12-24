@@ -1,6 +1,9 @@
 from typing import Any
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import IntegrityError, transaction
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
@@ -24,6 +27,14 @@ class UserRegisterSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ("id", "email", "password")
+
+    def validate_password(self, value: str) -> str:
+        user = User(email=self.initial_data.get("email", ""))
+        try:
+            validate_password(value, user=user)
+        except DjangoValidationError as exc:
+            raise ValidationError(list(exc.messages)) from exc
+        return value
 
     def create(self, validated_data: dict[str, Any]) -> Any:
         return User.objects.create_user(**validated_data)
@@ -195,9 +206,17 @@ class OrderSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data: dict[str, Any]) -> Order:
         tickets_data = validated_data.pop("tickets")
-        order = Order.objects.create(
-            user=self.context["request"].user, **validated_data
-        )
-        for ticket_data in tickets_data:
-            Ticket.objects.create(order=order, **ticket_data)
+        try:
+            with transaction.atomic():
+                order = Order.objects.create(
+                    user=self.context["request"].user, **validated_data
+                )
+                for ticket_data in tickets_data:
+                    Ticket.objects.create(order=order, **ticket_data)
+        except IntegrityError as exc:
+            raise ValidationError(
+                "One or more seats are already taken for this journey."
+            ) from exc
+        except DjangoValidationError as exc:
+            raise ValidationError(list(exc.messages)) from exc
         return order

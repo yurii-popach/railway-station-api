@@ -1,6 +1,7 @@
 from django.db.models import QuerySet
 from rest_framework import generics, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -26,6 +27,23 @@ from .serializers import (
     TrainTypeSerializer,
     UserRegisterSerializer,
 )
+
+
+def _parse_int_param(request: Request, name: str) -> int | None:
+    raw_value = request.query_params.get(name)
+    if raw_value is None or raw_value == "":
+        return None
+    try:
+        value = int(raw_value)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError(
+            {name: "Must be a valid integer."}
+        ) from exc
+    if value <= 0:
+        raise ValidationError(
+            {name: "Must be a positive integer."}
+        )
+    return value
 
 
 class RegisterView(generics.CreateAPIView):
@@ -59,12 +77,12 @@ class RouteViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self) -> QuerySet:
         queryset = super().get_queryset()
-        source = self.request.query_params.get("source")
-        destination = self.request.query_params.get("destination")
-        if source:
-            queryset = queryset.filter(source_id=source)
-        if destination:
-            queryset = queryset.filter(destination_id=destination)
+        source_id = _parse_int_param(self.request, "source")
+        destination_id = _parse_int_param(self.request, "destination")
+        if source_id is not None:
+            queryset = queryset.filter(source_id=source_id)
+        if destination_id is not None:
+            queryset = queryset.filter(destination_id=destination_id)
         return queryset
 
 
@@ -75,9 +93,9 @@ class TrainViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self) -> QuerySet:
         queryset = super().get_queryset()
-        train_type = self.request.query_params.get("train_type")
-        if train_type:
-            queryset = queryset.filter(train_type_id=train_type)
+        train_type_id = _parse_int_param(self.request, "train_type")
+        if train_type_id is not None:
+            queryset = queryset.filter(train_type_id=train_type_id)
         return queryset
 
 
@@ -90,19 +108,19 @@ class JourneyViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self) -> QuerySet:
         queryset = super().get_queryset()
-        params = self.request.query_params
-        if params.get("source"):
-            queryset = queryset.filter(route__source_id=params["source"])
-        if params.get("destination"):
-            queryset = queryset.filter(
-                route__destination_id=params["destination"]
-            )
-        if params.get("train"):
-            queryset = queryset.filter(train_id=params["train"])
-        if params.get("train_type"):
-            queryset = queryset.filter(
-                train__train_type_id=params["train_type"]
-            )
+        source_id = _parse_int_param(self.request, "source")
+        destination_id = _parse_int_param(self.request, "destination")
+        train_id = _parse_int_param(self.request, "train")
+        train_type_id = _parse_int_param(self.request, "train_type")
+
+        if source_id is not None:
+            queryset = queryset.filter(route__source_id=source_id)
+        if destination_id is not None:
+            queryset = queryset.filter(route__destination_id=destination_id)
+        if train_id is not None:
+            queryset = queryset.filter(train_id=train_id)
+        if train_type_id is not None:
+            queryset = queryset.filter(train__train_type_id=train_type_id)
         return queryset
 
     @action(detail=True, methods=["get"], url_path="taken-seats")
