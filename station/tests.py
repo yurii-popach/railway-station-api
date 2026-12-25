@@ -4,14 +4,20 @@ from rest_framework.response import Response
 from rest_framework.test import APITestCase
 
 from .models import (
+    Crew,
     Journey,
     Route,
     Station,
+    Ticket,
     Train,
     TrainType,
 )
 
 STATIONS_URL = "/api/stations/"
+ROUTES_URL = "/api/routes/"
+TRAINS_URL = "/api/trains/"
+TRAIN_TYPES_URL = "/api/train-types/"
+CREWS_URL = "/api/crews/"
 JOURNEYS_URL = "/api/journeys/"
 ORDERS_URL = "/api/orders/"
 
@@ -48,12 +54,12 @@ class StationApiTestCase(APITestCase):
         self.other_route = Route.objects.create(
             source=self.odesa, destination=self.lviv, distance=790
         )
-        train_type = TrainType.objects.create(name="Intercity")
+        self.train_type = TrainType.objects.create(name="Intercity")
         self.train = Train.objects.create(
             name="705K",
             cargo_num=2,
             places_in_cargo=10,
-            train_type=train_type,
+            train_type=self.train_type,
         )
         self.journey = Journey.objects.create(
             route=self.route,
@@ -120,6 +126,21 @@ class JourneyTests(StationApiTestCase):
             response.data["results"][0]["id"], self.journey.id
         )
 
+    def test_invalid_filter_returns_400(self) -> None:
+        cases = [
+            (JOURNEYS_URL, {"source": "abc"}),
+            (JOURNEYS_URL, {"destination": "abc"}),
+            (JOURNEYS_URL, {"train_type": "abc"}),
+            (ROUTES_URL, {"destination": "abc"}),
+            (TRAINS_URL, {"train_type": "abc"}),
+        ]
+        for url, params in cases:
+            with self.subTest(url=url, params=params):
+                response = self.client.get(url, params)
+                self.assertEqual(
+                    response.status_code, status.HTTP_400_BAD_REQUEST
+                )
+
     def test_arrival_must_be_after_departure(self) -> None:
         self.client.force_authenticate(self.admin)
         response = self.client.post(
@@ -149,7 +170,7 @@ class JourneyTests(StationApiTestCase):
     def test_route_stations_must_differ(self) -> None:
         self.client.force_authenticate(self.admin)
         response = self.client.post(
-            "/api/routes/",
+            ROUTES_URL,
             {
                 "source": self.kyiv.id,
                 "destination": self.kyiv.id,
@@ -157,6 +178,66 @@ class JourneyTests(StationApiTestCase):
             },
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class ProtectedDeleteTests(StationApiTestCase):
+    def test_delete_protected_station_returns_409(self) -> None:
+        self.client.force_authenticate(self.admin)
+        response = self.client.delete(f"{STATIONS_URL}{self.kyiv.id}/")
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertTrue(Station.objects.filter(pk=self.kyiv.pk).exists())
+
+    def test_delete_protected_train_type_returns_409(self) -> None:
+        self.client.force_authenticate(self.admin)
+        response = self.client.delete(
+            f"{TRAIN_TYPES_URL}{self.train_type.id}/"
+        )
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertTrue(
+            TrainType.objects.filter(pk=self.train_type.pk).exists()
+        )
+
+    def test_delete_protected_train_returns_409(self) -> None:
+        self.client.force_authenticate(self.admin)
+        response = self.client.delete(f"{TRAINS_URL}{self.train.id}/")
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertTrue(Train.objects.filter(pk=self.train.pk).exists())
+
+    def test_delete_journey_with_sold_ticket_returns_409(self) -> None:
+        self.client.force_authenticate(self.user)
+        book_response = self.book(cargo=1, seat=2)
+        self.assertEqual(book_response.status_code, status.HTTP_201_CREATED)
+
+        self.client.force_authenticate(self.admin)
+        response = self.client.delete(f"{JOURNEYS_URL}{self.journey.id}/")
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertTrue(Journey.objects.filter(pk=self.journey.pk).exists())
+        self.assertTrue(
+            Ticket.objects.filter(journey=self.journey).exists()
+        )
+
+
+class OrderingTests(StationApiTestCase):
+    def test_paginated_lists_have_stable_ordering(self) -> None:
+        TrainType.objects.create(name="Express")
+        Train.objects.create(
+            name="105K",
+            cargo_num=1,
+            places_in_cargo=5,
+            train_type=self.train_type,
+        )
+        Crew.objects.create(first_name="Ivan", last_name="Petrenko")
+        Crew.objects.create(first_name="Petro", last_name="Ivanenko")
+
+        for url in (ROUTES_URL, TRAINS_URL, TRAIN_TYPES_URL, CREWS_URL):
+            with self.subTest(url=url):
+                first = self.client.get(url)
+                second = self.client.get(url)
+                self.assertEqual(first.status_code, status.HTTP_200_OK)
+                self.assertEqual(
+                    [item["id"] for item in first.data["results"]],
+                    [item["id"] for item in second.data["results"]],
+                )
 
 
 class OrderTests(StationApiTestCase):
