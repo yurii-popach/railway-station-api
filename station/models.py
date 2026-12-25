@@ -25,6 +25,7 @@ class Route(models.Model):
     distance = models.PositiveIntegerField()
 
     class Meta:
+        ordering = ["id"]
         constraints = [
             models.UniqueConstraint(
                 fields=["source", "destination"],
@@ -59,6 +60,9 @@ class Route(models.Model):
 class TrainType(models.Model):
     name = models.CharField(max_length=100, unique=True)
 
+    class Meta:
+        ordering = ["name"]
+
     def __str__(self) -> str:
         return self.name
 
@@ -71,6 +75,9 @@ class Train(models.Model):
         TrainType, on_delete=models.PROTECT, related_name="trains"
     )
 
+    class Meta:
+        ordering = ["name"]
+
     def __str__(self) -> str:
         return f"{self.name} ({self.train_type.name})"
 
@@ -78,6 +85,9 @@ class Train(models.Model):
 class Crew(models.Model):
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
+
+    class Meta:
+        ordering = ["last_name", "first_name", "id"]
 
     def __str__(self) -> str:
         return f"{self.first_name} {self.last_name}"
@@ -139,7 +149,7 @@ class Ticket(models.Model):
     cargo = models.PositiveIntegerField()
     seat = models.PositiveIntegerField()
     journey = models.ForeignKey(
-        Journey, on_delete=models.CASCADE, related_name="tickets"
+        Journey, on_delete=models.PROTECT, related_name="tickets"
     )
     order = models.ForeignKey(
         Order, on_delete=models.CASCADE, related_name="tickets"
