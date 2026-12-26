@@ -1,12 +1,12 @@
 from django.db.models import QuerySet
-from rest_framework import generics, status, viewsets
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from .models import (
+from station.models import (
     Crew,
     Journey,
     Order,
@@ -16,8 +16,8 @@ from .models import (
     Train,
     TrainType,
 )
-from .permissions import IsAdminOrReadOnly
-from .serializers import (
+from station.permissions import IsAdminOrReadOnly
+from station.serializers import (
     CrewSerializer,
     JourneySerializer,
     OrderSerializer,
@@ -25,30 +25,22 @@ from .serializers import (
     StationSerializer,
     TrainSerializer,
     TrainTypeSerializer,
-    UserRegisterSerializer,
 )
 
+MAX_ID = 2_147_483_647
 
-def _parse_int_param(request: Request, name: str) -> int | None:
-    raw_value = request.query_params.get(name)
-    if raw_value is None or raw_value == "":
+
+def get_id_param(request: Request, name: str) -> int | None:
+    value = request.query_params.get(name)
+    if value in (None, ""):
         return None
     try:
-        value = int(raw_value)
-    except (TypeError, ValueError) as exc:
-        raise ValidationError(
-            {name: "Must be a valid integer."}
-        ) from exc
-    if value <= 0:
-        raise ValidationError(
-            {name: "Must be a positive integer."}
-        )
-    return value
-
-
-class RegisterView(generics.CreateAPIView):
-    serializer_class = UserRegisterSerializer
-    permission_classes = (AllowAny,)
+        number = int(value)
+    except ValueError:
+        number = 0
+    if not 1 <= number <= MAX_ID:
+        raise ValidationError({name: "Must be a positive integer id."})
+    return number
 
 
 class StationViewSet(viewsets.ModelViewSet):
@@ -77,12 +69,12 @@ class RouteViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self) -> QuerySet:
         queryset = super().get_queryset()
-        source_id = _parse_int_param(self.request, "source")
-        destination_id = _parse_int_param(self.request, "destination")
-        if source_id is not None:
-            queryset = queryset.filter(source_id=source_id)
-        if destination_id is not None:
-            queryset = queryset.filter(destination_id=destination_id)
+        source = get_id_param(self.request, "source")
+        destination = get_id_param(self.request, "destination")
+        if source:
+            queryset = queryset.filter(source_id=source)
+        if destination:
+            queryset = queryset.filter(destination_id=destination)
         return queryset
 
 
@@ -93,34 +85,36 @@ class TrainViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self) -> QuerySet:
         queryset = super().get_queryset()
-        train_type_id = _parse_int_param(self.request, "train_type")
-        if train_type_id is not None:
-            queryset = queryset.filter(train_type_id=train_type_id)
+        train_type = get_id_param(self.request, "train_type")
+        if train_type:
+            queryset = queryset.filter(train_type_id=train_type)
         return queryset
 
 
 class JourneyViewSet(viewsets.ModelViewSet):
     queryset = Journey.objects.select_related(
-        "route__source", "route__destination", "train__train_type"
-    ).prefetch_related("crew", "tickets")
+        "route__source",
+        "route__destination",
+        "train",
+        "train__train_type",
+    ).prefetch_related("crew")
     serializer_class = JourneySerializer
     permission_classes = (IsAdminOrReadOnly,)
 
     def get_queryset(self) -> QuerySet:
         queryset = super().get_queryset()
-        source_id = _parse_int_param(self.request, "source")
-        destination_id = _parse_int_param(self.request, "destination")
-        train_id = _parse_int_param(self.request, "train")
-        train_type_id = _parse_int_param(self.request, "train_type")
-
-        if source_id is not None:
-            queryset = queryset.filter(route__source_id=source_id)
-        if destination_id is not None:
-            queryset = queryset.filter(route__destination_id=destination_id)
-        if train_id is not None:
-            queryset = queryset.filter(train_id=train_id)
-        if train_type_id is not None:
-            queryset = queryset.filter(train__train_type_id=train_type_id)
+        source = get_id_param(self.request, "source")
+        destination = get_id_param(self.request, "destination")
+        train = get_id_param(self.request, "train")
+        train_type = get_id_param(self.request, "train_type")
+        if source:
+            queryset = queryset.filter(route__source_id=source)
+        if destination:
+            queryset = queryset.filter(route__destination_id=destination)
+        if train:
+            queryset = queryset.filter(train_id=train)
+        if train_type:
+            queryset = queryset.filter(train__train_type_id=train_type)
         return queryset
 
     @action(detail=True, methods=["get"], url_path="taken-seats")
