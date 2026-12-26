@@ -1,4 +1,4 @@
-﻿# Railway Station API
+# Railway Station API
 
 REST API for a railway station built with Django and Django REST Framework.
 Users browse routes and journeys and book tickets; admins manage the data.
@@ -43,8 +43,9 @@ Users browse routes and journeys and book tickets; admins manage the data.
 ## Run locally (Windows PowerShell)
 
 ```powershell
-git clone [https://github.com/yurii-popach/railway-station-api.git](https://github.com/yurii-popach/railway-station-api.git)
+git clone https://github.com/yurii-popach/railway-station-api.git
 cd railway-station-api
+git checkout develop
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
@@ -62,8 +63,9 @@ Without `POSTGRES_HOST` the project uses a local SQLite database.
 Docker Desktop must be installed.
 
 ```powershell
-git clone [https://github.com/yurii-popach/railway-station-api.git](https://github.com/yurii-popach/railway-station-api.git)
+git clone https://github.com/yurii-popach/railway-station-api.git
 cd railway-station-api
+git checkout develop
 Copy-Item .env.sample .env
 ```
 

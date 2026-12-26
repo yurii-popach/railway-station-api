@@ -107,7 +107,7 @@ class Journey(models.Model):
     arrival_time = models.DateTimeField()
 
     class Meta:
-        ordering = ["departure_time"]
+        ordering = ["departure_time", "id"]
 
     def clean(self) -> None:
         if self.departure_time and self.arrival_time:
@@ -120,7 +120,9 @@ class Journey(models.Model):
                 train_id=self.train_id,
                 departure_time__lt=self.arrival_time,
                 arrival_time__gt=self.departure_time,
-            ).exclude(pk=self.pk)
+            )
+            if self.pk:
+                overlapping = overlapping.exclude(pk=self.pk)
             if overlapping.exists():
                 raise ValidationError(
                     "This train already has an overlapping journey."
@@ -165,8 +167,9 @@ class Ticket(models.Model):
         ]
 
     def clean(self) -> None:
-        if self.journey_id:
-            train = self.journey.train
+        journey = getattr(self, "journey", None)
+        if self.journey_id and journey is not None:
+            train = journey.train
             if not (1 <= self.cargo <= train.cargo_num):
                 raise ValidationError(
                     f"Cargo must be between 1 and {train.cargo_num}."
@@ -175,10 +178,6 @@ class Ticket(models.Model):
                 raise ValidationError(
                     f"Seat must be between 1 and {train.places_in_cargo}."
                 )
-
-    def save(self, *args, **kwargs) -> None:
-        self.full_clean()
-        super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return f"Cargo {self.cargo}, Seat {self.seat}"
